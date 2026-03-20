@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapConstat — Connexion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 50%, #2563eb 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 24px;
+        }
+        .logo { text-align: center; margin-bottom: 36px; }
+        .logo-icon {
+            width: 64px; height: 64px;
+            background: rgba(255,255,255,.15);
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px;
+            margin: 0 auto 14px;
+            border: 1px solid rgba(255,255,255,.25);
+        }
+        .logo-name { color: #fff; font-size: 1.8rem; font-weight: 300; }
+        .logo-name strong { font-weight: 800; }
+        .logo-sub { color: rgba(255,255,255,.65); font-size: 0.85rem; margin-top: 4px; }
+
+        .card {
+            background: #fff;
+            border-radius: 20px;
+            padding: 36px 32px;
+            width: 100%;
+            max-width: 420px;
+            box-shadow: 0 24px 48px rgba(0,0,0,.2);
+        }
+        .card-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; color: #0f172a; }
+        .card-sub { font-size: 0.85rem; color: #64748b; margin-bottom: 28px; }
+
+        /* Quick login */
+        .quick-login { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+        .quick-btn {
+            padding: 16px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #f8fafc;
+            cursor: pointer;
+            text-align: center;
+            transition: border-color .2s, background .2s;
+            font-family: inherit;
+        }
+        .quick-btn:hover { border-color: #3b82f6; background: #eff6ff; }
+        .quick-btn.a:hover { border-color: #1d4ed8; }
+        .quick-btn.b:hover { border-color: #059669; }
+        .qb-role {
+            display: inline-block;
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            font-weight: 800; font-size: 0.95rem;
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 8px;
+        }
+        .qb-role.a { background: #1d4ed8; }
+        .qb-role.b { background: #059669; }
+        .qb-label { font-size: 0.8rem; font-weight: 600; color: #0f172a; }
+        .qb-email { font-size: 0.7rem; color: #94a3b8; margin-top: 2px; }
+
+        .divider { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: #e2e8f0; }
+        .divider span { font-size: 0.75rem; color: #94a3b8; }
+
+        /* Manual form */
+        label { display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+        input {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            color: #0f172a;
+            margin-bottom: 14px;
+            transition: border-color .2s;
+        }
+        input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
+        .error-msg { color: #dc2626; font-size: 0.8rem; margin-bottom: 12px; display: none; }
+        .btn-login {
+            width: 100%;
+            padding: 13px;
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .15s, box-shadow .15s;
+            box-shadow: 0 4px 14px rgba(29,78,216,.4);
+        }
+        .btn-login:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(29,78,216,.45); }
+
+        .hint {
+            margin-top: 20px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.78rem;
+            color: #0369a1;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">
+        <div class="logo-icon">🚗</div>
+        <div class="logo-name">Snap<strong>Constat</strong></div>
+        <div class="logo-sub">Constat amiable intelligent</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">Connexion</div>
+        <div class="card-sub">Identifiez-vous pour accéder au constat</div>
+
+        <!-- Quick login -->
+        <div class="quick-login">
+            <button class="quick-btn a" onclick="quickLogin('A')">
+                <div class="qb-role a">A</div>
+                <div class="qb-label">Conducteur A</div>
+                <div class="qb-email">conducteurA@test.com</div>
+            </button>
+            <button class="quick-btn b" onclick="quickLogin('B')">
+                <div class="qb-role b">B</div>
+                <div class="qb-label">Conducteur B</div>
+                <div class="qb-email">conducteurB@test.com</div>
+            </button>
+        </div>
+
+        <div class="divider"><span>ou connectez-vous manuellement</span></div>
+
+        <!-- Manual login -->
+        <form id="loginForm" onsubmit="handleLogin(event)">
+            <label for="email">Adresse e-mail</label>
+            <input type="email" id="email" placeholder="conducteurA@test.com" required>
+            <label for="password">Mot de passe</label>
+            <input type="password" id="password" placeholder="••••••••" required>
+            <div class="error-msg" id="errorMsg">Email ou mot de passe incorrect.</div>
+            <button type="submit" class="btn-login">Se connecter →</button>
+        </form>
+
+        <div class="hint">
+            <strong>Comptes de démonstration :</strong><br>
+            Conducteur A : <code>conducteurA@test.com</code> / <code>testA</code><br>
+            Conducteur B : <code>conducteurB@test.com</code> / <code>testB</code>
+        </div>
+    </div>
+
+    <script src="/js/auth.js"></script>
+    <script>
+        // Redirect if already logged in
+        if (getCurrentUser()) window.location.href = '/constat.html';
+
+        function quickLogin(role) {
+            const creds = role === 'A'
+                ? { email: 'conducteurA@test.com', password: 'testA' }
+                : { email: 'conducteurB@test.com', password: 'testB' };
+            if (login(creds.email, creds.password)) window.location.href = '/constat.html';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const pass  = document.getElementById('password').value;
+            if (login(email, pass)) {
+                window.location.href = '/constat.html';
+            } else {
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

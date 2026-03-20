@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapConstat — Constat Accident IA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="container header-inner">
+            <div class="brand">
+                <div class="brand-logo">🚗</div>
+                <div class="brand-text">
+                    <span class="brand-name">Snap<strong>Constat</strong></span>
+                    <span class="brand-tagline">Assistant accident IA</span>
+                </div>
+            </div>
+            <div class="header-pill">⚡ Gemini AI</div>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="container hero-inner">
+            <h1 class="hero-title">Votre constat d'accident en <span class="hero-accent">quelques secondes</span></h1>
+            <p class="hero-sub">Photo + description → rapport structuré généré par intelligence artificielle</p>
+            <div class="hero-steps">
+                <div class="hstep"><span class="hstep-n">1</span><span>Photo</span></div>
+                <div class="hstep-arrow">→</div>
+                <div class="hstep"><span class="hstep-n">2</span><span>Description</span></div>
+                <div class="hstep-arrow">→</div>
+                <div class="hstep"><span class="hstep-n">3</span><span>Analyse IA</span></div>
+                <div class="hstep-arrow">→</div>
+                <div class="hstep active"><span class="hstep-n">4</span><span>Constat</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <main class="container main-grid">
+
+        <!-- ===== LEFT: FORM ===== -->
+        <section class="col-form">
+
+            <!-- Card 01: Photo -->
+            <div class="fcard">
+                <div class="fcard-header">
+                    <span class="fcard-num">01</span>
+                    <div>
+                        <div class="fcard-title">Photo de la scène</div>
+                        <div class="fcard-sub">Prenez ou importez une photo de l'accident</div>
+                    </div>
+                </div>
+                <div class="upload-zone" id="uploadArea">
+                    <input type="file" id="imageInput" name="image"
+                           accept="image/jpeg,image/png,image/gif,image/webp" hidden>
+                    <div id="uploadPlaceholder" class="upload-placeholder">
+                        <div class="upload-camera">📷</div>
+                        <div class="upload-text">Glissez une photo ici ou <span class="upload-browse">parcourez</span></div>
+                        <div class="upload-hint">JPEG · PNG · 10 Mo max</div>
+                    </div>
+                    <div id="uploadPreviewWrap" class="upload-preview-wrap" hidden>
+                        <img id="imagePreview" class="image-preview" alt="Aperçu">
+                        <button type="button" class="preview-remove" id="removeImage">✕</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 02: Description -->
+            <div class="fcard">
+                <div class="fcard-header">
+                    <span class="fcard-num">02</span>
+                    <div>
+                        <div class="fcard-title">Décrivez l'accident</div>
+                        <div class="fcard-sub">Expliquez brièvement les circonstances</div>
+                    </div>
+                </div>
+                <textarea id="description" name="description" class="fcard-textarea"
+                          placeholder="Ex : Je roulais sur l'avenue principale quand un véhicule a brûlé un feu rouge et m'a percuté sur le côté gauche au carrefour. Il pleuvait légèrement..."
+                          rows="5" maxlength="2000"></textarea>
+                <div class="char-row">
+                    <span id="charCount">0</span> / 2000
+                </div>
+            </div>
+
+            <!-- Card 03: Localisation -->
+            <div class="fcard">
+                <div class="fcard-header">
+                    <span class="fcard-num">03</span>
+                    <div>
+                        <div class="fcard-title">Localisation <span class="optional-badge">Optionnel</span></div>
+                        <div class="fcard-sub">Enregistrez la position GPS de l'accident</div>
+                    </div>
+                </div>
+                <div class="loc-row">
+                    <input type="text" id="locationDisplay" class="loc-input"
+                           placeholder="Appuyez sur le bouton pour vous localiser..." readonly>
+                    <button type="button" id="locateBtn" class="btn-locate">📍 Localiser</button>
+                </div>
+                <span class="loc-hint" id="locationHint"></span>
+            </div>
+
+            <!-- Submit -->
+            <form id="accidentForm">
+                <button type="submit" class="btn-submit" id="submitBtn">
+                    <span id="btnText">⚡&nbsp; Analyser l'accident</span>
+                    <span id="btnLoading" hidden>
+                        <span class="spinner"></span>&nbsp; Analyse en cours...
+                    </span>
+                </button>
+            </form>
+
+        </section>
+
+        <!-- ===== RIGHT: RESULTS ===== -->
+        <section class="col-results">
+
+            <!-- Empty -->
+            <div class="empty-state" id="emptyState">
+                <div class="es-icon">📋</div>
+                <div class="es-title">Votre constat apparaîtra ici</div>
+                <div class="es-sub">Remplissez le formulaire et lancez l'analyse pour obtenir un rapport structuré</div>
+            </div>
+
+            <!-- Error -->
+            <div class="error-state" id="errorState" hidden>
+                <div class="err-icon">⚠️</div>
+                <p id="errorMessage"></p>
+            </div>
+
+            <!-- Report -->
+            <div id="reportContainer" class="report" hidden>
+
+                <!-- Top bar -->
+                <div class="report-topbar">
+                    <div>
+                        <div class="report-title">Constat d'accident</div>
+                        <div class="report-meta" id="reportMeta"></div>
+                    </div>
+                    <span class="severity-pill" id="severityBadge"></span>
+                </div>
+
+                <!-- Location -->
+                <div class="rcard" id="locationSection" hidden>
+                    <div class="rcard-label">📍 Localisation</div>
+                    <div class="rcard-loc">
+                        <span id="rLocation"></span>
+                        <a id="rMapLink" href="#" target="_blank" class="map-link">Voir sur la carte →</a>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="rcard">
+                    <div class="rcard-label">📋 Résumé de l'accident</div>
+                    <p class="rcard-summary" id="rDescription"></p>
+                </div>
+
+                <!-- Info pills -->
+                <div class="info-pills">
+                    <div class="ipill">
+                        <div class="ipill-icon">💥</div>
+                        <div class="ipill-label">Type</div>
+                        <div class="ipill-val" id="rType"></div>
+                    </div>
+                    <div class="ipill">
+                        <div class="ipill-icon">☁️</div>
+                        <div class="ipill-label">Météo</div>
+                        <div class="ipill-val" id="rWeather"></div>
+                    </div>
+                    <div class="ipill">
+                        <div class="ipill-icon">🛣️</div>
+                        <div class="ipill-label">Chaussée</div>
+                        <div class="ipill-val" id="rRoad"></div>
+                    </div>
+                </div>
+
+                <!-- Vehicles -->
+                <div class="vehicles-grid">
+                    <div class="vcard">
+                        <div class="vcard-header">
+                            <div class="vcard-dot" id="vADot"></div>
+                            <span class="vcard-title">Véhicule A</span>
+                        </div>
+                        <div class="vcard-type" id="vAType"></div>
+                        <div class="vcard-color">
+                            <div class="color-swatch" id="vAColorSwatch"></div>
+                            <span id="vAColor"></span>
+                        </div>
+                        <div class="vcard-pos" id="vAPosition"></div>
+                        <div class="vcard-damage">
+                            <span class="damage-icon">🔧</span>
+                            <span id="vADamage"></span>
+                        </div>
+                    </div>
+                    <div class="vcard">
+                        <div class="vcard-header">
+                            <div class="vcard-dot" id="vBDot"></div>
+                            <span class="vcard-title">Véhicule B</span>
+                        </div>
+                        <div class="vcard-type" id="vBType"></div>
+                        <div class="vcard-color">
+                            <div class="color-swatch" id="vBColorSwatch"></div>
+                            <span id="vBColor"></span>
+                        </div>
+                        <div class="vcard-pos" id="vBPosition"></div>
+                        <div class="vcard-damage">
+                            <span class="damage-icon">🔧</span>
+                            <span id="vBDamage"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Diagram -->
+                <div class="rcard">
+                    <div class="rcard-label">🗺️ Schéma visuel</div>
+                    <div id="visualDiagram" class="visual-diagram-container"></div>
+                </div>
+
+                <!-- ASCII Diagram -->
+                <div class="rcard">
+                    <div class="rcard-label">📐 Schéma textuel</div>
+                    <pre class="diagram-ascii" id="rDiagram"></pre>
+                </div>
+
+                <!-- Actions -->
+                <div class="rcard">
+                    <div class="rcard-label">✅ Actions recommandées</div>
+                    <ol class="actions-list" id="rActions"></ol>
+                </div>
+
+                <!-- Print -->
+                <button class="btn-print" onclick="window.print()">
+                    🖨️ Imprimer / Enregistrer en PDF
+                </button>
+
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <span>SnapConstat &copy; 2025 &mdash; Hackathon InsurTech</span>
+            <span>Propulsé par Google Gemini AI</span>
+        </div>
+    </footer>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>

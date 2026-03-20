@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapConstat — Constat Amiable</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/constat.css">
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<header class="topbar no-print">
+    <div class="topbar-left">
+        <a href="/index.html" class="logo-link">🚗 Snap<strong>Constat</strong></a>
+    </div>
+    <div class="topbar-right">
+        <span id="userPill" class="user-pill"></span>
+        <button class="btn-outline" onclick="logout()">Déconnexion</button>
+    </div>
+</header>
+
+<!-- ══════════════════════════════════════════
+     PHASE 1 — Saisie avant génération
+════════════════════════════════════════════ -->
+<section id="uploadPhase" class="upload-phase">
+    <div class="upload-hero">
+        <div class="upload-icon">📋</div>
+        <h1>Préparer le constat</h1>
+        <p>Scannez les permis, importez les photos de l'accident et décrivez ce qui s'est passé.<br>
+           L'IA remplira automatiquement tous les champs.</p>
+
+        <!-- 3 cards -->
+        <div class="prep-grid">
+
+            <!-- Permis A -->
+            <div class="prep-card">
+                <div class="prep-card-header prep-a">🪪 Permis — Conducteur A</div>
+                <div class="prep-card-body">
+                    <div id="licensePreviewA" class="license-preview">
+                        <span class="license-placeholder">Aucune photo</span>
+                    </div>
+                    <button class="btn-prep-scan" onclick="document.getElementById('licenseInputA').click()">
+                        📷 Importer le permis A
+                    </button>
+                    <input type="file" id="licenseInputA" accept="image/*" style="display:none">
+                    <div id="licenseScanStatusA" class="license-scan-status"></div>
+                </div>
+            </div>
+
+            <!-- Photos accident -->
+            <div class="prep-card">
+                <div class="prep-card-header prep-center">📸 Photos de l'accident</div>
+                <div class="prep-card-body">
+                    <div id="dropZone" class="drop-zone-small">
+                        <div class="drop-icon-sm">📂</div>
+                        <p class="drop-label-sm">Glissez vos photos ici</p>
+                        <p class="drop-sub-sm">ou cliquez pour sélectionner</p>
+                        <input type="file" id="photoUpload" multiple accept="image/*" style="display:none">
+                    </div>
+                    <div id="previewGrid" class="preview-grid"></div>
+                </div>
+            </div>
+
+            <!-- Permis B -->
+            <div class="prep-card">
+                <div class="prep-card-header prep-b">🪪 Permis — Conducteur B</div>
+                <div class="prep-card-body">
+                    <div id="licensePreviewB" class="license-preview">
+                        <span class="license-placeholder">Aucune photo</span>
+                    </div>
+                    <button class="btn-prep-scan" onclick="document.getElementById('licenseInputB').click()">
+                        📷 Importer le permis B
+                    </button>
+                    <input type="file" id="licenseInputB" accept="image/*" style="display:none">
+                    <div id="licenseScanStatusB" class="license-scan-status"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Localisation -->
+        <div class="prep-location">
+            <span class="prep-location-label">📍 Lieu de l'accident</span>
+            <input type="text" id="prepLieu" placeholder="Adresse de l'accident...">
+            <button class="btn-locate" onclick="detectLocation()">📡 Détecter ma position</button>
+            <span id="locStatus" class="loc-status"></span>
+        </div>
+
+        <!-- Description / Voice -->
+        <div class="prep-description">
+            <div class="prep-desc-header">
+                <span>✏️ Description de l'accident</span>
+                <button id="btnVoicePrep" class="btn-voice" onclick="toggleVoice()">🎤 Dicter</button>
+                <span id="voiceStatus" class="voice-status"></span>
+            </div>
+            <textarea id="prepDescription" rows="4"
+                placeholder="Décrivez l'accident : heure, lieu, comment c'est arrivé, qui a percuté qui... ou cliquez 🎤 pour dicter."></textarea>
+        </div>
+
+        <button id="btnAnalyze" class="btn-analyze" onclick="runAutoFill()">
+            🤖 Générer le constat avec l'IA
+        </button>
+        <p class="upload-note">Vous pourrez corriger tous les champs après génération.</p>
+    </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     PHASE 2 — Constat officiel
+════════════════════════════════════════════ -->
+<main id="constatPhase" class="constat-phase hidden">
+
+    <!-- Loading overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="loading-box">
+            <div class="spinner-big"></div>
+            <p>Analyse en cours…<br><small>Gemini analyse vos documents</small></p>
+        </div>
+    </div>
+
+    <!-- Incomplete data warning -->
+    <div id="dataWarning" class="data-warning hidden no-print">
+        ⚠️ L'IA n'a pas pu extraire toutes les informations (photos peu lisibles ou description insuffisante).
+        <strong>Veuillez vérifier et compléter les champs manquants avant de soumettre.</strong>
+        <button onclick="document.getElementById('dataWarning').classList.add('hidden')">✕</button>
+    </div>
+
+    <div class="constat-wrapper">
+
+        <!-- Title -->
+        <div class="constat-title-bar">
+            <div class="constat-title-main">CONSTAT AMIABLE D'ACCIDENT AUTOMOBILE</div>
+            <div class="constat-title-sub">Ce constat, même signé, ne vaut pas reconnaissance de responsabilité, mais constitue une preuve de l'accident.</div>
+        </div>
+
+        <!-- Section 1 -->
+        <div class="section-block">
+            <div class="section-header">1. DATE, HEURE, LIEU DE L'ACCIDENT</div>
+            <div class="section-body row-fields">
+                <label>Date <input type="date" id="accidentDate" class="req"></label>
+                <label>Heure <input type="time" id="accidentTime" class="req"></label>
+                <label>Pays <input type="text" id="accidentPays" placeholder="France"></label>
+                <label class="flex-2">Lieu <span class="req-star">*</span>
+                    <input type="text" id="accidentLieu" class="req" placeholder="Rue, N°, code postal, commune">
+                </label>
+            </div>
+            <div class="row-fields" style="margin-top:8px">
+                <label>Blessés ?
+                    <select id="accidentBlesses" class="req">
+                        <option value="">— requis —</option>
+                        <option value="non">Non</option>
+                        <option value="oui">Oui</option>
+                    </select>
+                </label>
+                <label>Dégâts matériels autres ?
+                    <select id="accidentDegats" class="req">
+                        <option value="">— requis —</option>
+                        <option value="non">Non</option>
+                        <option value="oui">Oui</option>
+                    </select>
+                </label>
+                <label class="flex-2">Témoins
+                    <input type="text" id="accidentTemoins" placeholder="Nom, adresse... (facultatif)">
+                </label>
+            </div>
+        </div>
+
+        <!-- 3-col grid -->
+        <div class="constat-grid">
+
+            <!-- ── Colonne A ── -->
+            <div class="col col-a">
+                <div class="col-header col-header-a" id="colHeaderA">VÉHICULE A</div>
+
+                <!-- Type de participant A (hidden, set by AI) -->
+                <div style="display:none">
+                    <input type="radio" name="typeA" id="typeParticipantA" value="voiture" checked>
+                    <input type="radio" name="typeA" value="moto">
+                    <input type="radio" name="typeA" value="camion">
+                    <input type="radio" name="typeA" value="velo">
+                    <input type="radio" name="typeA" value="pieton">
+                    <input type="radio" name="typeA" value="autre">
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">3. ASSURÉ A <span class="auto-badge">rempli automatiquement</span></div>
+                    <label>Nom <input type="text" id="aNom" class="req" readonly></label>
+                    <label>Prénom <input type="text" id="aPrenom" class="req" readonly></label>
+                    <label>Adresse <input type="text" id="aAdresse" readonly></label>
+                    <label>Tél. <input type="text" id="aTel" readonly></label>
+                </div>
+
+                <div class="subsection" id="section-vehicule-a">
+                    <div class="subsection-title">4. VÉHICULE A</div>
+                    <label>Immatriculation <span class="req-star">*</span><input type="text" id="aImmat" class="req" placeholder="Ex: AB-123-CD"></label>
+                    <label>Marque <span class="req-star">*</span><input type="text" id="aMarque" class="req" placeholder="Ex: Renault"></label>
+                    <label>Modèle <input type="text" id="aModele" placeholder="Ex: Clio"></label>
+                    <label>Pays <input type="text" id="aPays"></label>
+                </div>
+
+                <div class="subsection" id="section-assurance-a">
+                    <div class="subsection-title">5. ASSURANCE A <span class="auto-badge">rempli automatiquement</span></div>
+                    <label>Société <input type="text" id="aAssurance" class="req" readonly></label>
+                    <label>N° contrat <input type="text" id="aContrat" class="req" readonly></label>
+                    <label>Carte verte N° <input type="text" id="aCarteVerte"></label>
+                    <label>Validité
+                        <div class="row-fields">
+                            <input type="date" id="aValiditeDebut">
+                            <span style="align-self:center">→</span>
+                            <input type="date" id="aValiditeFin">
+                        </div>
+                    </label>
+                    <label>Agence <input type="text" id="aAgence"></label>
+                </div>
+
+                <div class="subsection" id="section-permis-a">
+                    <div class="subsection-title" id="section-conducteur-title-A">6. CONDUCTEUR A</div>
+                    <div class="scan-row no-print">
+                        <button class="btn-scan" onclick="triggerScanForm('a')">📷 Scanner permis</button>
+                        <span id="aScanStatus" class="scan-status"></span>
+                        <input type="file" id="aScanInput" accept="image/*" style="display:none">
+                    </div>
+                    <label>Nom <span class="req-star">*</span><input type="text" id="aConducteurNom" class="req" placeholder="Obligatoire"></label>
+                    <label>Prénom <span class="req-star">*</span><input type="text" id="aConducteurPrenom" class="req" placeholder="Obligatoire"></label>
+                    <label>Adresse <input type="text" id="aConducteurAdresse"></label>
+                    <label>Tél. <input type="text" id="aConducteurTel"></label>
+                    <label>Date de naissance <span class="req-star">*</span><input type="date" id="aDateNaiss" class="req"></label>
+                    <label>N° permis <span class="req-star">*</span><input type="text" id="aPermis" class="req" placeholder="Obligatoire"></label>
+                    <label>Catégorie <input type="text" id="aPermisCat" placeholder="B, BE..."></label>
+                    <label>Valable jusqu'au <input type="date" id="aPermisExp"></label>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">10. PARTIES ENDOMMAGÉES — Cliquez sur les zones</div>
+                    <p class="damage-note">Les zones sont à cocher manuellement pour éviter les erreurs.</p>
+                    <div class="car-svg-wrap">
+                        <svg id="carA" viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg" class="car-svg">
+                            <rect x="30" y="60" width="100" height="90" rx="6" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <rect x="38" y="70" width="84" height="35" rx="3" fill="#bfdbfe" stroke="#1a3a6b" stroke-width="1"/>
+                            <rect x="38" y="115" width="84" height="25" rx="3" fill="#bfdbfe" stroke="#1a3a6b" stroke-width="1"/>
+                            <rect x="28" y="20" width="104" height="38" rx="8" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="80" y="44" text-anchor="middle" font-size="9" fill="#1a3a6b" font-weight="600">AVANT</text>
+                            <rect x="28" y="152" width="104" height="38" rx="8" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="80" y="176" text-anchor="middle" font-size="9" fill="#1a3a6b" font-weight="600">ARRIÈRE</text>
+                            <rect x="5" y="55" width="23" height="100" rx="4" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="16" y="108" text-anchor="middle" font-size="8" fill="#1a3a6b" transform="rotate(-90,16,108)">GAUCHE</text>
+                            <rect x="132" y="55" width="23" height="100" rx="4" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="143" y="108" text-anchor="middle" font-size="8" fill="#1a3a6b" transform="rotate(90,143,108)">DROITE</text>
+                            <g class="damage-zone" data-zone="avant"><rect x="28" y="20" width="104" height="38" rx="8" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="arrière"><rect x="28" y="152" width="104" height="38" rx="8" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="côté-gauche"><rect x="5" y="55" width="23" height="100" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="côté-droit"><rect x="132" y="55" width="23" height="100" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="avant-gauche"><rect x="5" y="20" width="25" height="35" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="avant-droit"><rect x="130" y="20" width="25" height="35" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="arrière-gauche"><rect x="5" y="152" width="25" height="38" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="arrière-droit"><rect x="130" y="152" width="25" height="38" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="toit"><rect x="30" y="60" width="100" height="90" rx="6" fill="transparent" stroke="transparent"/></g>
+                        </svg>
+                    </div>
+                    <div class="damage-legend">Zones : <span id="aDamageLegend">Aucune</span></div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">14. OBSERVATIONS A</div>
+                    <textarea id="aObservations" rows="3" placeholder="Observations éventuelles..."></textarea>
+                </div>
+            </div>
+
+            <!-- ── Centre — Circonstances ── -->
+            <div class="col col-center">
+                <div class="col-header col-header-center">7. CIRCONSTANCES</div>
+                <div class="circ-instructions">Cochez A et/ou B pour chaque circonstance <span class="req-star">*</span></div>
+
+                <div class="circ-table">
+                    <div class="circ-col-head">
+                        <span class="circ-a-head">A</span>
+                        <span class="circ-num-head">&nbsp;</span>
+                        <span class="circ-b-head">B</span>
+                    </div>
+                    <div id="circRows" class="circ-rows"></div>
+                </div>
+
+                <div class="circ-counts">
+                    Cases : A = <strong id="circACount">0</strong> &nbsp;|&nbsp; B = <strong id="circBCount">0</strong>
+                </div>
+
+                <!-- Croquis -->
+                <div class="subsection" style="margin-top:12px">
+                    <div class="subsection-title">8. CROQUIS DE L'ACCIDENT</div>
+                    <canvas id="croquis" class="croquis-canvas"></canvas>
+                    <div class="croquis-toolbar no-print">
+                        <button class="btn-tool" onclick="clearCroquis()">🗑 Effacer</button>
+                        <button class="btn-tool" onclick="generateCroquis()">🤖 Générer</button>
+                    </div>
+                </div>
+
+                <div class="subsection no-print">
+                    <button id="btnAiCirc" class="btn-ai-circ" onclick="analyzeCircumstances()">
+                        🤖 Ré-analyser les circonstances
+                    </button>
+                    <div id="aiExplanation" class="ai-explanation hidden">
+                        <strong>Explication IA :</strong>
+                        <p id="aiExplanationText"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Colonne B ── -->
+            <div class="col col-b">
+                <div class="col-header col-header-b" id="colHeaderB">VÉHICULE B</div>
+
+                <!-- Type de participant B (hidden, set by AI) -->
+                <div style="display:none">
+                    <input type="radio" name="typeB" id="typeParticipantB" value="voiture" checked>
+                    <input type="radio" name="typeB" value="moto">
+                    <input type="radio" name="typeB" value="camion">
+                    <input type="radio" name="typeB" value="velo">
+                    <input type="radio" name="typeB" value="pieton">
+                    <input type="radio" name="typeB" value="autre">
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">3. ASSURÉ B</div>
+                    <label>Nom <span class="req-star">*</span><input type="text" id="bNom" class="req" placeholder="À remplir"></label>
+                    <label>Prénom <span class="req-star">*</span><input type="text" id="bPrenom" class="req" placeholder="À remplir"></label>
+                    <label>Adresse <input type="text" id="bAdresse" placeholder="À remplir"></label>
+                    <label>Tél. <input type="text" id="bTel" placeholder="À remplir"></label>
+                </div>
+
+                <div class="subsection" id="section-vehicule-b">
+                    <div class="subsection-title">4. VÉHICULE B</div>
+                    <label>Immatriculation <span class="req-star">*</span><input type="text" id="bImmat" class="req" placeholder="Obligatoire"></label>
+                    <label>Marque <span class="req-star">*</span><input type="text" id="bMarque" class="req" placeholder="Obligatoire"></label>
+                    <label>Modèle <input type="text" id="bModele" placeholder="À remplir"></label>
+                    <label>Pays <input type="text" id="bPays"></label>
+                </div>
+
+                <div class="subsection" id="section-assurance-b">
+                    <div class="subsection-title">5. ASSURANCE B</div>
+                    <label>Société <span class="req-star">*</span><input type="text" id="bAssurance" class="req" placeholder="Obligatoire"></label>
+                    <label>N° contrat <span class="req-star">*</span><input type="text" id="bContrat" class="req" placeholder="Obligatoire"></label>
+                    <label>Carte verte N° <input type="text" id="bCarteVerte" placeholder="À remplir"></label>
+                    <label>Validité
+                        <div class="row-fields">
+                            <input type="date" id="bValiditeDebut">
+                            <span style="align-self:center">→</span>
+                            <input type="date" id="bValiditeFin">
+                        </div>
+                    </label>
+                    <label>Agence <input type="text" id="bAgence"></label>
+                </div>
+
+                <div class="subsection" id="section-permis-b">
+                    <div class="subsection-title" id="section-conducteur-title-B">6. CONDUCTEUR B</div>
+                    <div class="scan-row no-print">
+                        <button class="btn-scan" onclick="triggerScanForm('b')">📷 Scanner permis</button>
+                        <span id="bScanStatus" class="scan-status"></span>
+                        <input type="file" id="bScanInput" accept="image/*" style="display:none">
+                    </div>
+                    <label>Nom <span class="req-star">*</span><input type="text" id="bConducteurNom" class="req" placeholder="Obligatoire"></label>
+                    <label>Prénom <span class="req-star">*</span><input type="text" id="bConducteurPrenom" class="req" placeholder="Obligatoire"></label>
+                    <label>Adresse <input type="text" id="bConducteurAdresse"></label>
+                    <label>Tél. <input type="text" id="bConducteurTel"></label>
+                    <label>Date de naissance <span class="req-star">*</span><input type="date" id="bDateNaiss" class="req"></label>
+                    <label>N° permis <span class="req-star">*</span><input type="text" id="bPermis" class="req" placeholder="Obligatoire"></label>
+                    <label>Catégorie <input type="text" id="bPermisCat" placeholder="B, BE..."></label>
+                    <label>Valable jusqu'au <input type="date" id="bPermisExp"></label>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">10. PARTIES ENDOMMAGÉES — Cliquez sur les zones</div>
+                    <p class="damage-note">Les zones sont à cocher manuellement pour éviter les erreurs.</p>
+                    <div class="car-svg-wrap">
+                        <svg id="carB" viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg" class="car-svg">
+                            <rect x="30" y="60" width="100" height="90" rx="6" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <rect x="38" y="70" width="84" height="35" rx="3" fill="#bfdbfe" stroke="#1a3a6b" stroke-width="1"/>
+                            <rect x="38" y="115" width="84" height="25" rx="3" fill="#bfdbfe" stroke="#1a3a6b" stroke-width="1"/>
+                            <rect x="28" y="20" width="104" height="38" rx="8" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="80" y="44" text-anchor="middle" font-size="9" fill="#1a3a6b" font-weight="600">AVANT</text>
+                            <rect x="28" y="152" width="104" height="38" rx="8" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="80" y="176" text-anchor="middle" font-size="9" fill="#1a3a6b" font-weight="600">ARRIÈRE</text>
+                            <rect x="5" y="55" width="23" height="100" rx="4" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="16" y="108" text-anchor="middle" font-size="8" fill="#1a3a6b" transform="rotate(-90,16,108)">GAUCHE</text>
+                            <rect x="132" y="55" width="23" height="100" rx="4" fill="#dbeafe" stroke="#1a3a6b" stroke-width="1.5"/>
+                            <text x="143" y="108" text-anchor="middle" font-size="8" fill="#1a3a6b" transform="rotate(90,143,108)">DROITE</text>
+                            <g class="damage-zone" data-zone="avant"><rect x="28" y="20" width="104" height="38" rx="8" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="arrière"><rect x="28" y="152" width="104" height="38" rx="8" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="côté-gauche"><rect x="5" y="55" width="23" height="100" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="côté-droit"><rect x="132" y="55" width="23" height="100" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="avant-gauche"><rect x="5" y="20" width="25" height="35" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="avant-droit"><rect x="130" y="20" width="25" height="35" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="arrière-gauche"><rect x="5" y="152" width="25" height="38" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="arrière-droit"><rect x="130" y="152" width="25" height="38" rx="4" fill="transparent" stroke="transparent"/></g>
+                            <g class="damage-zone" data-zone="toit"><rect x="30" y="60" width="100" height="90" rx="6" fill="transparent" stroke="transparent"/></g>
+                        </svg>
+                    </div>
+                    <div class="damage-legend">Zones : <span id="bDamageLegend">Aucune</span></div>
+                </div>
+
+                <div class="subsection">
+                    <div class="subsection-title">14. OBSERVATIONS B</div>
+                    <textarea id="bObservations" rows="3" placeholder="Observations éventuelles..."></textarea>
+                </div>
+            </div>
+        </div><!-- /constat-grid -->
+
+        <!-- Description — full width -->
+        <div class="section-block">
+            <div class="section-header">9. DESCRIPTION DE L'ACCIDENT</div>
+            <div class="section-body">
+                <div class="voice-row no-print">
+                    <button id="btnVoice" class="btn-voice" onclick="toggleVoice()">🎤 Dicter</button>
+                    <span id="voiceStatusForm" class="voice-status"></span>
+                </div>
+                <textarea id="accidentDescription" rows="4" style="width:100%"
+                    class="req" placeholder="Description obligatoire — décrivez l'accident en détail."></textarea>
+            </div>
+        </div>
+
+        <!-- Signatures -->
+        <div class="signatures-row">
+            <div class="sig-block">
+                <div class="sig-title">SIGNATURE CONDUCTEUR A</div>
+                <canvas id="sigCanvasA" class="sig-canvas"></canvas>
+                <button class="btn-clear-sig no-print" onclick="clearSignature('A')">Effacer</button>
+            </div>
+            <div class="sig-block">
+                <div class="sig-title">SIGNATURE CONDUCTEUR B</div>
+                <canvas id="sigCanvasB" class="sig-canvas"></canvas>
+                <button class="btn-clear-sig no-print" onclick="clearSignature('B')">Effacer</button>
+            </div>
+        </div>
+
+        <div class="legal-note">
+            La signature de ce constat amiable vaut reconnaissance des faits. Les parties s'engagent à transmettre ce document à leur compagnie d'assurance dans les 5 jours ouvrés suivant l'accident.
+        </div>
+
+        <!-- Action bar -->
+        <div class="action-bar no-print">
+            <button class="btn-secondary" onclick="goBackToUpload()">← Recommencer</button>
+            <div style="display:flex;gap:10px">
+                <button class="btn-print" onclick="window.print()">🖨 Imprimer / PDF</button>
+                <button class="btn-submit" onclick="submitConstat()">✅ Confirmer et soumettre à l'assurance</button>
+            </div>
+        </div>
+    </div><!-- /constat-wrapper -->
+
+    <!-- Validation error banner -->
+    <div id="validationBanner" class="validation-banner hidden no-print">
+        <strong>⚠️ Champs obligatoires manquants :</strong>
+        <span id="validationMsg"></span>
+    </div>
+
+    <!-- Success modal -->
+    <div id="successModal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <div class="modal-icon">✅</div>
+            <h2>Constat soumis avec succès !</h2>
+            <p>Votre constat amiable a été transmis à votre assurance.<br>
+               Un numéro de référence vous sera communiqué par e-mail.</p>
+            <div class="modal-ref">Référence : <strong id="constatRef"></strong></div>
+            <button class="btn-primary" onclick="document.getElementById('successModal').classList.add('hidden'); setTimeout(function(){ window.print(); }, 300);">🖨 Télécharger le PDF</button>
+            <button class="btn-secondary" onclick="document.getElementById('successModal').classList.add('hidden')" style="margin-top:8px">Fermer</button>
+        </div>
+    </div>
+</main>
+
+<div id="toast" class="toast"></div>
+<script src="/js/auth.js"></script>
+<script src="/js/constat.js"></script>
+</body>
+</html>
